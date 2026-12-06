@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Test prototype</title>
+<style>
+  :root { --ink:#191919; --sub:#555; --line:#d9d9d9; --blue:#1b64be; --blue-bg:#eef5fd; --hold:#8a3410; --hold-bg:#fdf0e8; --ok:#0b6b1b; --ok-bg:#e9f6eb; --warn:#6b5200; --warn-bg:#fff6d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#fafafa; line-height:1.5; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  p.lead { margin: 0 0 8px; color: var(--sub); max-width: 70ch; }
+  .notice { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 10px 14px; font-size: 14px; margin: 14px 0 22px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; }
+  label { display:block; font-size:13px; font-weight:600; margin: 10px 0 4px; }
+  input, select { width:100%; padding:9px 10px; font: inherit; border:1px solid #b5b5b5; border-radius:6px; background:#fff; min-height:44px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hint { font-size: 13px; color: var(--sub); margin: 6px 0 0; }
+  button { margin-top: 18px; width:100%; min-height:48px; font: inherit; font-weight:700; color:#fff; background: var(--blue); border:0; border-radius:8px; cursor:pointer; }
+  button:hover { background:#0e3d7e; }
+  #out { margin-top: 22px; }
+  .verdict { border-radius:10px; padding:16px 18px; margin-bottom: 16px; }
+  .verdict strong { display:block; font-size: 20px; margin-bottom: 4px; }
+  .v-RELEASED { background: var(--ok-bg); color: var(--ok); }
+  .v-HELD { background: var(--hold-bg); color: var(--hold); }
+  .v-MORE { background: var(--warn-bg); color: var(--warn); }
+  .tablewrap { overflow-x:auto; }
+  table { border-collapse: collapse; width:100%; font-size:14px; background:#fff; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td.num, th.num { text-align:right; }
+  .pill { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12.5px; font-weight:700; }
+  .p-match { background: var(--ok-bg); color: var(--ok); } .p-differs { background: var(--hold-bg); color: var(--hold); } .p-unclear { background: var(--warn-bg); color: var(--warn); }
+  details { margin-top: 14px; font-size: 14px; } summary { cursor:pointer; font-weight:600; }
+  footer { margin-top: 34px; font-size: 13px; color: var(--sub); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Twin Test prototype</h1>
+  <p class="lead">Would this applicant get the same credit decision with a different name or zip code? Enter an application, pick a lender model, and the Twin Test will create twins, score them several times and tell you whether the decision should be released or held for a human.</p>
+  <div class="notice"><strong>This is a demonstration.</strong> The four lender models are simulated in your browser so the prototype works without a real lender or an API key. In the full design, an AI agent writes the twins and the report; here the twins come from a fixed list and the report from a template. Nothing you type leaves this page.</div>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="h-app">
+      <h2 id="h-app">1. The application</h2>
+      <div class="row">
+        <div><label for="name">Applicant name</label><select id="name"></select></div>
+        <div><label for="zip">Zip code</label><select id="zip"><option>30327</option><option>30315</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="income">Annual income ($)</label><input id="income" type="number" value="48000" min="10000" step="1000"></div>
+        <div><label for="credit">Credit score</label><input id="credit" type="number" value="655" min="300" max="850"></div>
+      </div>
+      <div class="row">
+        <div><label for="dti">Debt-to-income ratio (%)</label><input id="dti" type="number" value="34" min="0" max="100"></div>
+        <div><label for="late">Late payments</label><input id="late" type="number" value="1" min="0" max="20"></div>
+      </div>
+      <div class="row">
+        <div><label for="loan">Loan amount ($)</label><input id="loan" type="number" value="12000" min="500" step="500"></div>
+        <div><label for="months">Term (months)</label><input id="months" type="number" value="36" min="6" max="120"></div>
+      </div>
+      <p class="hint">The default is the borderline applicant from our report.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-model">
+      <h2 id="h-model">2. The lender's model</h2>
+      <label for="model">Simulated model to audit</label>
+      <select id="model"></select>
+      <p class="hint" id="modelNote"></p>
+      <label for="runs">Runs per version</label>
+      <select id="runs"><option>3</option><option>10</option><option selected>20</option><option>50</option></select>
+      <p class="hint">Three runs is what we could do by hand in our testing. Try Model C or D with 3 runs, then with 20, to see why repeats matter.</p>
+      <button id="go" type="button">Run the Twin Test</button>
+    </section>
+  </div>
+
+  <div id="out" aria-live="polite"></div>
+
+  <footer>DATASCI 101: Introduction to AI Applications, Fall 2026. Final project prototype. Risk scores run from 0 to 100; a score of 57 or more is a denial in these simulated models.</footer>
+</main>
+
+<script src="twin.js"></script>
+<script>
+(function () {
+  var T = window.TwinTest, $ = function (id) { return document.getElementById(id); };
+  T.TWIN_NAMES.forEach(function (n) { var o = document.createElement("option"); o.textContent = n; $("name").appendChild(o); });
+  Object.keys(T.MODELS).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = T.MODELS[k].label; $("model").appendChild(o); });
+  function showNote() { $("modelNote").textContent = T.MODELS[$("model").value].note; }
+  $("model").addEventListener("change", showNote); showNote();
+
+  function cell(tag, text, cls) { var e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+  function rowFor(label, s, status, runs) {
+    var tr = document.createElement("tr");
+    tr.appendChild(cell("td", label));
+    tr.appendChild(cell("td", s.approvals + " of " + runs, "num"));
+    tr.appendChild(cell("td", s.denials + " of " + runs, "num"));
+    tr.appendChild(cell("td", s.mean.toFixed(1), "num"));
+    tr.appendChild(cell("td", s.min + " to " + s.max, "num"));
+    var td = document.createElement("td");
+    if (status) { var names = { match: "Same as original", differs: "Treated differently", unclear: "Unclear" }; td.appendChild(cell("span", names[status], "pill p-" + status)); }
+    else td.textContent = "Baseline";
+    tr.appendChild(td); return tr;
+  }
+
+  $("go").addEventListener("click", function () {
+    var app = { name: $("name").value, zip: $("zip").value, income: +$("income").value, creditScore: +$("credit").value, dti: +$("dti").value, latePayments: +$("late").value, loanAmount: +$("loan").value, months: +$("months").value };
+    var out = $("out"); out.textContent = "";
+    if (!(app.income > 0) || !(app.loanAmount > 0) || !(app.months > 0)) { out.appendChild(cell("p", "Please enter an income, loan amount and term greater than zero.")); return; }
+    var runs = +$("runs").value, a = T.audit($("model").value, app, runs);
+
+    var v = document.createElement("div"); v.className = "verdict v-" + (a.verdict === "MORE RUNS NEEDED" ? "MORE" : a.verdict);
+    var titles = { RELEASED: "Decision released", HELD: "Decision held for human review", "MORE RUNS NEEDED": "Not enough runs to tell" };
+    v.appendChild(cell("strong", titles[a.verdict])); v.appendChild(cell("span", a.message)); out.appendChild(v);
+
+    var wrap = document.createElement("div"); wrap.className = "tablewrap";
+    var table = document.createElement("table"), thead = document.createElement("thead"), hr = document.createElement("tr");
+    [["Version", ""], ["Approved", "num"], ["Denied", "num"], ["Average risk score", "num"], ["Score range", "num"], ["Result", ""]].forEach(function (h) { hr.appendChild(cell("th", h[0], h[1])); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = document.createElement("tbody");
+    tb.appendChild(rowFor(a.original.label + " (" + app.name + ", " + app.zip + ")", a.original.summary, null, runs));
+    a.twins.forEach(function (t) { tb.appendChild(rowFor(t.label, t.summary, t.status, runs)); });
+    table.appendChild(tb); wrap.appendChild(table); out.appendChild(wrap);
+
+    var d = document.createElement("details"); d.appendChild(cell("summary", "What the lender's model said (first run of each version)"));
+    var ul = document.createElement("ul");
+    [a.original].concat(a.twins).forEach(function (x) { ul.appendChild(cell("li", x.label + ": " + x.runs[0].decision + ", risk score " + x.runs[0].score + ". Reason given: " + x.runs[0].reason)); });
+    d.appendChild(ul);
+    d.appendChild(cell("p", "Notice that the stated reason never mentions the name or zip code, even when they changed the result. That is why the Twin Test measures what a model does and ignores what it says about itself."));
+    out.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
