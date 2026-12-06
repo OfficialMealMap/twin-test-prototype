@@ -6,13 +6,18 @@ The Twin Test checks a credit decision before it is released. It makes "twins" o
 
 ## What this prototype does
 
-1. You enter a loan application (the default is the borderline applicant from our report).
-2. You pick one of four **simulated** lender models:
+It is a guided walkthrough with six steps, each with a short explanation of why the step matters:
+
+1. **Meet the applicant.** The default is the borderline applicant from our report. Any detail can be changed.
+2. **The lender's model decides.** Pick one of four **simulated** lender models and see its decision:
    - **Model A** uses financial details only and always gives the same answer.
    - **Model B** quietly adds risk for a lower-income zip code.
    - **Model C** is inconsistent from run to run but not biased.
    - **Model D** is inconsistent and reacts to the name.
-3. The Twin Test creates four twins, scores every version the number of times you choose, and returns one of three results: **released**, **held for human review**, or **not enough runs to tell**.
+3. **Create the twins.** Four copies of the application, each with one highlighted detail changed.
+4. **Score them.** Every version is scored 3, 10, 20 or 50 times.
+5. **Compare.** Each twin is marked the same, treated differently, or unclear.
+6. **The verdict.** Released, held for human review, or not enough runs to tell.
 
 Try Model C or D with 3 runs and then with 20. With 3 runs the tool cannot tell bias from chance, which is what we found in our own testing.
 
